@@ -162,6 +162,13 @@ h1 { display: flex; align-items: center; gap: 14px; }
 .hlogo { width: clamp(56px, 12vw, 72px); height: auto; flex: none; }
 .cover-sub { margin: 0; font-family: var(--mono); font-size: 13px; letter-spacing: .3em; color: var(--muted); }
 .cover .pull { justify-self: center; }
+/* 表紙の背景: 北大のイチョウ並木の写真を、ふんわり(ソフトフォーカス)ゆっくり切り替える。ぼかしは画像そのものにかけてある */
+.cover-bg { position: fixed; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; z-index: 0; pointer-events: none; }
+.cover-bg i { position: absolute; top: -5%; right: -5%; bottom: -5%; left: -5%; background-size: cover; background-position: center; opacity: 0; transform: scale(1.02); transition: opacity 2.8s ease-in-out, transform 9s linear; will-change: opacity, transform; }
+.cover-bg i.on { opacity: 1; transform: scale(1.12); }
+.cover-bg::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: radial-gradient(75% 60% at 50% 42%, rgba(18,14,34,.5), rgba(18,14,34,.72)); } /* 文字とボタンを読みやすくする暗いかすみ */
+.cover-inner { position: relative; z-index: 1; }
+@media (prefers-reduced-motion: reduce) { .cover-bg i, .cover-bg i.on { transition: none; transform: none; } }
 /* 表紙のログイン: 名前と合言葉 */
 .cover { overflow-y: auto; }
 .cover-inner { padding-block: 24px; }
@@ -577,6 +584,7 @@ button.chip:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; 
 </div>
 
 <div class="cover" id="cover">
+  <div class="cover-bg" id="coverBg" aria-hidden="true"></div>
   <div class="cover-inner">
     <div class="cover-disc"><img src="cards/logo.png" alt="あぐり大学 HOKUDAI × DOSHIN SCHOOL OF AGRICULTURE"></div>
     <h2 class="cover-title">あぐり大学ガチャ</h2>
@@ -2318,6 +2326,24 @@ $("spellInput").addEventListener("keydown", e => { if (e.key === "Enter" && !e.i
 $("codeInput").addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) redeem(e); });
 $("bookClose").onclick = closeBook;
 $("coverGo").onclick = closeCover;
+// 表紙の背景のスライドショー。今の季節の写真から始めて、春・夏・秋・冬の順に切り替える
+function startCoverShow() {
+  const box = $("coverBg"), names = ["spring", "summer", "autumn", "winter"];
+  const m = new Date().getMonth() + 1, first = m >= 3 && m <= 5 ? 0 : m >= 6 && m <= 8 ? 1 : m >= 9 && m <= 11 ? 2 : 3;
+  const slides = [0, 1, 2, 3].map(k => {
+    const i = document.createElement("i");
+    i.style.backgroundImage = `url(bg/${names[(first + k) % 4]}.jpg?v=${IMG_V})`;
+    return i;
+  });
+  box.append(...slides);
+  slides[0].classList.add("on");
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  let k = 0;
+  setInterval(() => {
+    if ($("cover").hidden) return;
+    slides[k].classList.remove("on"); k = (k + 1) % 4; slides[k].classList.add("on");
+  }, 7000);
+}
 $("switchBtn").onclick = () => fb.signOut(auth);
 $("logoutBtn").onclick = () => fb.signOut(auth);
 $("loginBtn").onclick = login;
@@ -2340,6 +2366,7 @@ document.querySelectorAll("[data-add]").forEach(b => b.onclick = () => {
 });
 
 stars(); render(); renderSite(); tick(); setInterval(tick, 1000);
+startCoverShow();
 startFirebase();
 </script>
 
