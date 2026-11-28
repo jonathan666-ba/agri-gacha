@@ -1962,6 +1962,10 @@ let tradeDraft = null;         // ダイアログで選んでいるもの
 
 const cardName = id => byId[id] ? byId[id].name : "？";
 const canTrade = id => (state.counts[id] || 0) >= 2;
+// 宝箱シリーズは、自分で解放するまで交換所に出せず、出品も見えない(ほかの人のカードで解放を飛ばせないように)。
+// 解放していないシリーズのカード名は「？？？」と出す(図鑑と同じ)
+const treasureLocked = id => !!byId[id] && byId[id].s === "treasure" && !state.treasureOpen;
+const shownName = id => { const c = byId[id]; return !c ? "？" : isOpen(seriesOf[c.s]) || state.counts[id] > 0 ? c.name : "？？？"; };
 const endsAt = l => l.createdAt ? l.createdAt.toMillis() + TRADE_DAYS * 864e5 : Infinity;
 const expired = l => endsAt(l) <= Date.now();
 const offersOf = id => (offerWatch.get(id) || { offers: [] }).offers;
@@ -2118,7 +2122,7 @@ function renderTrade() {
   $("listBtn").disabled = busy || mine.length >= MAX_LISTINGS;
   $("tradeNote").textContent = mine.length >= MAX_LISTINGS ? `出品は${MAX_LISTINGS}つまでです。` : `出品中 ${mine.length}/${MAX_LISTINGS}`;
   // 自分の出品を先に、あとは新しい順
-  const shown = listings.filter(l => !expired(l)).sort((a, b) => (b.uid === me.uid) - (a.uid === me.uid) || endsAt(b) - endsAt(a));
+  const shown = listings.filter(l => !expired(l) && (l.uid === me.uid || !treasureLocked(l.card))).sort((a, b) => (b.uid === me.uid) - (a.uid === me.uid) || endsAt(b) - endsAt(a));
   if (!shown.length) { $("tradeList").replaceChildren(el("p", "trade-empty", "いまは出品がありません。")); return; }
   $("tradeList").replaceChildren(...shown.map(listingCard));
 }
@@ -2133,7 +2137,7 @@ function listingCard(l) {
   const want = (l.want || []).filter(id => byId[id]);
   if (want.length) {
     const chips = el("div", "chips");
-    chips.append(el("span", "lbl", "ほしい："), ...want.map(id => el("span", "chip" + (!isMine && canTrade(id) ? " have" : ""), cardName(id))));
+    chips.append(el("span", "lbl", "ほしい："), ...want.map(id => el("span", "chip" + (!isMine && canTrade(id) ? " have" : ""), shownName(id))));
     body.append(chips);
   }
   if (l.note) body.append(el("div", "lst-note", `「${l.note}」`));
@@ -2184,7 +2188,7 @@ function pickGrid(ids, selected, onpick, wanted = []) {
   }));
   return grid;
 }
-const tradable = (except) => CARDS.filter(c => canTrade(c.id) && c.id !== except).map(c => c.id);
+const tradable = (except) => CARDS.filter(c => canTrade(c.id) && c.id !== except && !treasureLocked(c.id)).map(c => c.id);
 function openDlg(title) {
   $("tradeTitle").textContent = title;
   $("tradeDlg").hidden = false; $("tradeDlg").scrollTop = 0;
@@ -2206,7 +2210,8 @@ function openListing() {
   f.push(el("h3", "", "出すカード"), el("p", "note", "2枚以上持っているカードから1枚選びます。出品中は手持ちから1枚あずかり、取り消すか期限が切れると戻ります。"));
   f.push(pickGrid(tradable(), d.card, id => { d.card = id; d.want = d.want.filter(w => w !== id); openListing(); }));
   f.push(el("h3", "", "ほしいカード"), el("p", "note", `${MAX_WANT}枚まで選べます（なくてもかまいません）。ほかの人がオファーするときの目印になります。`));
-  for (const s of SERIES) {
+  // まだ解放していないシリーズ(宝箱・特殊スキルなど)は、「ほしいカード」にも出さない
+  for (const s of SERIES.filter(sr => isOpen(sr) || CARDS.some(c => c.s === sr.id && state.counts[c.id] > 0))) {
     const box = el("div", "want-series"), chips = el("div", "chips");
     box.append(el("b", "", `${s.name}シリーズ`));
     chips.append(...CARDS.filter(c => c.s === s.id).map(c => {
@@ -2229,6 +2234,7 @@ async function createListing(card, want, note) {
   const lref = fb.doc(fb.collection(db, "listings"));
   return tradeAct(async (tx, base) => {
     if ((base.counts[card] || 0) < 2) throw tradeErr("2枚以上持っているカードだけ出品できます。");
+    if (byId[card].s === "treasure" && !base.treasureOpen) throw tradeErr("このカードは、まだ交換所に出せません。");
     if (base.myListings.length >= MAX_LISTINGS) throw tradeErr(`出品は${MAX_LISTINGS}つまでです。`);
     base.counts[card] -= 1;
     base.myListings.push(lref.id);
@@ -2260,7 +2266,7 @@ async function chooseOffer(l, o) {
 }
 
 function openOffer(l) {
-  if (!me || busy) return;
+  if (!me || busy || treasureLocked(l.card)) return;
   tradeDraft = tradeDraft && tradeDraft.kind === "offer" && tradeDraft.id === l.id ? tradeDraft : { kind: "offer", id: l.id, card: null };
   const d = tradeDraft, c = byId[l.card], want = (l.want || []).filter(id => byId[id]);
   openDlg("オファーする");
@@ -2283,6 +2289,7 @@ async function makeOffer(l, card) {
   const oref = fb.doc(db, "listings", l.id, "offers", me.uid);
   return tradeAct(async (tx, base) => {
     const os = await tx.get(oref);
+    if (byId[l.card].s === "treasure" && !base.treasureOpen) throw tradeErr("このカードは、まだ交換できません。");
     if (os.exists() && os.data().status !== "returned") throw tradeErr("この出品には、もうオファーしています。");
     if ((base.counts[card] || 0) < 2) throw tradeErr("2枚以上持っているカードだけオファーできます。");
     base.counts[card] -= 1;
