@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>あぐり大学ガチャ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;700&family=DotGothic16&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;700&family=DotGothic16&family=Zen+Old+Mincho:wght@700&display=swap">
 <style>
 /* Layout: one stage (machine + reveal) on top, collection binder below. Single night-sky world to match the card art. */
 :root {
@@ -168,6 +168,28 @@ h1 { display: flex; align-items: center; gap: 14px; }
 .cover-bg i.on { opacity: 1; transform: scale(1.12); }
 .cover-bg::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: radial-gradient(75% 60% at 50% 42%, rgba(18,14,34,.5), rgba(18,14,34,.72)); } /* 文字とボタンを読みやすくする暗いかすみ */
 .cover-inner { position: relative; z-index: 1; }
+.cover-bg.still i, .cover-bg.still i.on { opacity: 1; transform: none; transition: none; } /* 表紙の背景は、季節の写真を1枚だけ動かさずに出す */
+/* エンディング: 春夏秋冬のスライドショーのあと、卒業証書 */
+.ending { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 45; display: flex; flex-direction: column; overflow-y: auto; background: #0a0814; color: var(--ink); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); animation: fxin 1s ease-out; }
+.end-cap { position: relative; z-index: 1; margin: auto; white-space: pre-line; padding: 24px 8px; text-align: center; font-family: "Zen Old Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif; font-weight: 700; font-size: clamp(20px, 5.6vw, 38px); line-height: 1.8; letter-spacing: .06em; text-shadow: 0 2px 20px rgba(0,0,0,.9), 0 0 4px rgba(0,0,0,.8); opacity: 0; transition: opacity 1.5s ease-in-out; }
+.end-cap.on { opacity: 1; }
+.end-skip { position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); right: 14px; z-index: 3; font: inherit; font-size: 13px; color: var(--ink); background: rgba(18,14,34,.6); border: 1.5px solid var(--line); border-radius: 999px; padding: 4px 14px; cursor: pointer; }
+.end-skip:focus-visible, .end-actions button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.end-diploma { position: relative; z-index: 1; margin: auto; width: min(540px, 100%); box-sizing: border-box; padding: 20px 0 110px; display: grid; gap: 14px; }
+.diploma { position: relative; box-sizing: border-box; padding: 30px 22px 24px; display: grid; gap: 14px; text-align: center; color: #3a2a14; font-family: "Zen Old Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif; background: radial-gradient(120% 90% at 50% 0%, #fffdf4, #f5e8c8); border: 3px solid #b8913a; box-shadow: inset 0 0 0 7px #f5e8c8, inset 0 0 0 9px #b8913a, 0 24px 70px rgba(0,0,0,.6), 0 0 60px rgba(255,211,107,.3); animation: dipin 1.2s cubic-bezier(.2,1.3,.4,1) both; }
+@keyframes dipin { from { opacity: 0; transform: translateY(26px) scale(.94); } to { opacity: 1; transform: none; } }
+.dip-top { font-size: 13px; font-weight: 700; letter-spacing: .5em; text-indent: .5em; color: #8a6510; }
+.dip-title { margin: 0; font-size: clamp(34px, 11vw, 52px); font-weight: 700; letter-spacing: .35em; text-indent: .35em; color: #5a3d12; }
+.dip-name { margin: 6px auto 0; padding: 0 12px 6px; min-width: 62%; box-sizing: border-box; font-size: clamp(22px, 6.5vw, 30px); font-weight: 700; border-bottom: 2px solid #b8913a; overflow-wrap: anywhere; }
+.dip-body { margin: 0; font-size: 15px; font-weight: 700; line-height: 2; text-align: left; text-indent: 1em; }
+.dip-stats { margin: 0; font-size: 13px; font-weight: 700; color: #7a6338; }
+.dip-foot { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-top: 6px; font-size: 14px; font-weight: 700; text-align: left; }
+.dip-sign { display: flex; align-items: center; gap: 10px; }
+.seal { width: 58px; height: 58px; flex: none; display: grid; place-items: center; border: 3px solid #c0392b; border-radius: 50%; color: #c0392b; font-family: var(--display); font-size: 13px; line-height: 1.2; transform: rotate(-9deg); opacity: .9; }
+.end-actions { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 16px; padding: 16px 0 calc(16px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(to top, rgba(10,8,20,.85) 55%, rgba(10,8,20,0)); }
+.end-actions .pull { font-size: 17px; padding: 12px 24px; }
+.rain.top { z-index: 50; }
+@media (prefers-reduced-motion: reduce) { .ending, .diploma, .end-cap { animation: none !important; transition: none; } }
 @media (prefers-reduced-motion: reduce) { .cover-bg i, .cover-bg i.on { transition: none; transform: none; } }
 /* 表紙のログイン: 名前と合言葉 */
 .cover { overflow-y: auto; }
@@ -511,6 +533,7 @@ button.chip:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; 
   </section>
   <div class="foot who">
     <span class="note" id="whoNote"></span>
+    <button class="reset-btn" id="endingBtn" type="button" hidden>卒業証書</button>
     <button class="reset-btn" id="spellOpen" type="button" hidden>復活の呪文</button>
     <button class="reset-btn" id="logoutBtn" type="button" hidden>ログアウト</button>
     <button class="reset-btn" id="adminBtn" type="button" hidden>管理者メニュー</button>
@@ -580,6 +603,29 @@ button.chip:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; 
     </div>
     <p class="note" id="bookNote"></p>
     <div class="grid" id="bookGrid"></div>
+  </div>
+</div>
+
+<div class="ending" id="ending" hidden role="dialog" aria-modal="true" aria-label="エンディング">
+  <div class="cover-bg" id="endShow" aria-hidden="true"></div>
+  <p class="end-cap" id="endCap" aria-live="polite"></p>
+  <button class="end-skip" id="endSkip" type="button">スキップ ›</button>
+  <div class="end-diploma" id="endDiploma" hidden>
+    <div class="diploma">
+      <div class="dip-top">あぐり大学</div>
+      <h2 class="dip-title">卒業証書</h2>
+      <p class="dip-name" id="dipName"></p>
+      <p class="dip-body" id="dipBody"></p>
+      <p class="dip-stats" id="dipStats"></p>
+      <div class="dip-foot">
+        <span id="dipDate"></span>
+        <span class="dip-sign">あぐり大学　学長<span class="seal" aria-hidden="true">あぐり<br>大学</span></span>
+      </div>
+    </div>
+    <div class="end-actions">
+      <button class="pull alt" id="endAgain" type="button">もう一度やる？</button>
+      <button class="reset-btn" id="endClose" type="button">とじる</button>
+    </div>
   </div>
 </div>
 
@@ -907,7 +953,7 @@ async function enter(user) {
   }
   checkLogin(); render();
   const rewarded = grantComplete(state);
-  if (rewarded.length || treasureNews) { save(); celebrateComplete(completedSeries(state).filter(id => !rewarded.includes(id)), rewarded); }
+  if (rewarded.length || treasureNews || endingNews) { save(); celebrateComplete(completedSeries(state).filter(id => !rewarded.includes(id)), rewarded); }
 }
 // 読み込んだ記録を state にする(名前と時刻は state に入れない)
 function useRemote(d) {
@@ -920,7 +966,7 @@ function leave() {
   if (stopAdmin) stopAdmin();
   stopPlayer = stopAdmin = null;
   stopTrade(); playerRef = null; me = null; loginReady = false;
-  fxQueue.length = 0; closeFx();
+  fxQueue.length = 0; closeFx(); closeEnding();
   state = freshState();
   $("adminBtn").hidden = true; $("logoutBtn").hidden = true; $("whoNote").textContent = "";
   render();
@@ -1087,6 +1133,7 @@ function render() {
   const used = !!state.spellUsed;
   $("spellSec").hidden = used || !me;
   $("spellOpen").hidden = !used || !me;
+  $("endingBtn").hidden = !state.endingAt || !me;
   const home = used ? $("spellDlgBody") : $("spellSec");
   if ($("spellPart").parentNode !== home) home.append($("spellPart"));
   if (!used || !me) $("spellDlg").hidden = true;
@@ -1173,10 +1220,10 @@ function ring(g, color) {
   setTimeout(() => el.remove(), 1000);
 }
 // SSR のときは画面全体に紙吹雪を降らせる
-function rain(colors) {
+function rain(colors, top) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const box = document.createElement("div");
-  box.className = "rain";
+  box.className = "rain" + (top ? " top" : "");
   for (let i = 0; i < 70; i++) {
     const it = document.createElement("i");
     it.style.cssText = `left:${Math.random() * 100}%;--c:${colors[i % colors.length]};--d:${2.4 + Math.random() * 1.8}s;--r:${Math.random() * 720 - 360}deg;animation-delay:${Math.random() * 1.6}s`;
@@ -1724,6 +1771,15 @@ const Sfx = (() => {
       pad([48, 60, 64, 67, 72], 1.1, 2.8, 0.045);
       gliss(1.1, 72, 12, { step: 0.03, vol: 0.07 }); sparkle(1.3, 20, 88);
     },
+    // エンディングの曲: 春夏秋冬に合わせて、やさしい和音とベルの分散和音が4つ続く(1つ約5.6秒)
+    ending() {
+      const L = 5.6;
+      [[48, 55, 59, 64], [53, 57, 60, 64], [45, 52, 55, 60], [43, 50, 55, 59]].forEach((ch, c) => {
+        pad(ch, c * L, L + 1.4, 0.05 + c * 0.008);
+        pluck(ch[0], c * L, { vol: 0.1, d: 2.6 });
+        for (let k = 0; k < 10; k++) bell(ch[k % 4] + 24 + (k >= 4 ? 12 : 0), c * L + 0.5 + k * 0.5, { vol: 0.06 + c * 0.006, d: 1.8 });
+      });
+    },
     jingle() { gliss(0, 74, 7, { step: 0.04, vol: 0.08 }); [79, 84, 88].forEach((n, k) => bell(n, 0.25 + k * 0.09, { vol: 0.09 })); sparkle(0.45, 8, 91, 0.04); },
   };
   return {
@@ -1731,6 +1787,8 @@ const Sfx = (() => {
     // name の音を ms ミリ秒後に鳴らす(画面の動きに合わせるため)
     later(ms, name, ...args) { setTimeout(() => this.play(name, ...args), ms); },
     unlock() { ac(); },
+    // 鳴っている音をすべて止める(次に鳴らすときに作り直す)
+    stop() { try { if (ctx) ctx.close(); } catch (e) {} ctx = null; dry = null; verb = null; },
     get on() { return on; },
     toggle() { on = !on; try { localStorage.setItem(KEY, on ? "on" : "off"); } catch (e) {} if (on) S.jingle(); return on; },
   };
@@ -1753,8 +1811,10 @@ const seriesDone = (st, id) => groupCards(id).every(c => (st.counts || {})[c.id]
 // そろっているまとまり。レア度ごとを先に並べて、同時にそろったときはシリーズまるごとの演出をあとに出す
 const completedSeries = st => [...RARITY_GROUPS.map(g => g.id), ...SERIES.map(s => s.id)].filter(id => seriesDone(st, id));
 // まだもらっていないコンプリートのごほうびを渡す。渡したシリーズを返す
+let endingNews = false; // 全カードがそろった(エンディングを出す)
 let treasureNews = false; // 宝箱シリーズが今解放された(演出を出す)
 function grantComplete(base) {
+  if (!base.endingAt && CARDS.every(c => (base.counts || {})[c.id] > 0)) { base.endingAt = today(); endingNews = true; }
   if (!base.treasureOpen && TREASURE_KEYS.filter(id => seriesDone(base, id)).length >= TREASURE_NEED) {
     base.treasureOpen = true; treasureNews = true;
   }
@@ -1768,6 +1828,7 @@ function celebrateComplete(before, rewarded) {
   const now = completedSeries(state);
   for (const id of now) if (!before.includes(id) || rewarded.includes(id)) celebrate({ kind: "complete", series: id, reward: rewarded.includes(id) });
   if (treasureNews && state.treasureOpen) { treasureNews = false; celebrate({ kind: "unlock", series: "treasure" }); }
+  if (endingNews && state.endingAt) { endingNews = false; celebrate({ kind: "ending" }); }
 }
 
 // 演出は順番に1つずつ。表紙・ガチャの演出・ほかのダイアログが終わってから出す
@@ -1775,9 +1836,11 @@ const fxQueue = [];
 function celebrate(item) { fxQueue.push(item); playFx(); }
 function playFx() {
   clearTimeout(playFx.t);
-  if (!fxQueue.length || !$("fx").hidden) return;
+  if (!fxQueue.length || !$("fx").hidden || !$("ending").hidden) return;
   if (!$("cover").hidden || busy) { playFx.t = setTimeout(playFx, 500); return; }
-  const it = fxQueue.shift(), box = el("div", "fx-inner");
+  const it = fxQueue.shift();
+  if (it.kind === "ending") { playEnding(); return; }
+  const box = el("div", "fx-inner");
   if (it.kind === "welcome") {
     const big = el("h2", "fx-big"); big.append("ようこそ！", el("small", "", "あぐり大学ガチャへ"));
     box.append(el("div", "fx-cap", "WELCOME"), big, el("div", "fx-gift", `プレゼント チケット${WELCOME_TICKETS}枚`),
@@ -1835,6 +1898,52 @@ function closeFx() {
   clearTimeout(playFx.close);
   if ($("fx").hidden) return;
   $("fx").hidden = true;
+  setTimeout(playFx, 300);
+}
+
+/* ---------- エンディング: 春夏秋冬のスライドショーのあと、卒業証書 ----------
+   全カードがそろった瞬間に1回出る(endingAt に日付を残す)。ページ下の「卒業証書」からも、何度でも見られる */
+let END_SLIDE_MS = 5600; // 写真1枚の長さ(試験で短くできるように変数にしてある)
+const END_LINES = [["spring", "はじまりは、\n1枚のカードから。"], ["summer", "ひらいて、あつめて、\n交換して。"], ["autumn", "いくつもの実りを、\nかさねて。"], ["winter", "そして、\nすべてのカードが\nそろいました。"]];
+let endingRun = 0, endingWake = null;
+const endNap = ms => new Promise(r => { const t = setTimeout(r, ms); endingWake = () => { clearTimeout(t); r(); }; });
+async function playEnding() {
+  const run = ++endingRun, root = $("ending"), show = $("endShow"), cap = $("endCap");
+  const alive = () => run === endingRun && !root.hidden;
+  let skipped = false;
+  root.hidden = false; root.scrollTop = 0;
+  $("endDiploma").hidden = true; $("endSkip").hidden = false; cap.hidden = false; cap.className = "end-cap";
+  $("endSkip").onclick = () => { skipped = true; if (endingWake) endingWake(); };
+  const slides = END_LINES.map(([n]) => { const i = document.createElement("i"); i.style.backgroundImage = `url(bg/${n}.jpg?v=${IMG_V})`; return i; });
+  show.replaceChildren(...slides);
+  Sfx.stop(); Sfx.play("ending");
+  for (let k = 0; k < slides.length && !skipped; k++) {
+    slides.forEach((sl, j) => sl.classList.toggle("on", j === k));
+    cap.classList.remove("on"); cap.textContent = END_LINES[k][1]; void cap.offsetWidth; cap.classList.add("on");
+    await endNap(END_SLIDE_MS);
+    if (!alive()) return;
+  }
+  if (skipped) Sfx.stop();
+  cap.classList.remove("on"); $("endSkip").hidden = true;
+  await endNap(skipped ? 150 : 1400);
+  if (!alive()) return;
+  showDiploma();
+}
+function showDiploma() {
+  const [y, m, d] = (state.endingAt || today()).split("-").map(Number), days = state.loginDays;
+  $("dipName").textContent = (me ? me.name : "") + " 殿";
+  $("dipBody").textContent = `あなたは、あぐり大学ガチャにおいて、${SERIES.map(sr => sr.name).join("・")}の各シリーズ、全${CARDS.length}種のカードをそろえ、すべての課程を修了したことを証します。`;
+  $("dipStats").textContent = (days ? `累計ログイン ${days}日 ・ ` : "") + `ガチャ ${state.total || 0}回`;
+  $("dipDate").textContent = `${y}年${m}月${d}日`;
+  $("endCap").hidden = true; $("endDiploma").hidden = false; $("ending").scrollTop = 0;
+  Sfx.play("fanfare");
+  rain(["#ffd36b", "#fff3c4", "#ff9cc2", "#9fd0ff", "#ffffff"], true);
+}
+function closeEnding() {
+  endingRun++; if (endingWake) endingWake();
+  if ($("ending").hidden) return;
+  Sfx.stop();
+  $("ending").hidden = true; $("endShow").replaceChildren();
   setTimeout(playFx, 300);
 }
 
@@ -2306,6 +2415,7 @@ renderSound();
 $("zoom").onclick = () => { $("zoom").hidden = true; };
 addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
+  if (!$("ending").hidden) { if ($("endDiploma").hidden) $("endSkip").click(); else closeEnding(); return; }
   if (!$("fx").hidden) closeFx();
   else if (!$("zoom").hidden) $("zoom").hidden = true;
   else if (!$("tradeDlg").hidden) closeTrade();
@@ -2317,6 +2427,9 @@ addEventListener("keydown", e => {
 $("codeBtn").onclick = redeem;
 $("spellBtn").onclick = castSpell;
 $("listBtn").onclick = openListing;
+$("endingBtn").onclick = playEnding;
+$("endAgain").onclick = playEnding;
+$("endClose").onclick = closeEnding;
 $("spellOpen").onclick = () => { spellMsg("空白やカタカナが混ざっていても大丈夫です。"); $("spellDlg").hidden = false; $("spellDlg").scrollTop = 0; $("spellInput").focus(); };
 function closeSpellDlg() { $("spellDlg").hidden = true; $("spellOpen").focus(); }
 $("spellDlgClose").onclick = closeSpellDlg;
@@ -2326,23 +2439,12 @@ $("spellInput").addEventListener("keydown", e => { if (e.key === "Enter" && !e.i
 $("codeInput").addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) redeem(e); });
 $("bookClose").onclick = closeBook;
 $("coverGo").onclick = closeCover;
-// 表紙の背景のスライドショー。今の季節の写真から始めて、春・夏・秋・冬の順に切り替える
-function startCoverShow() {
-  const box = $("coverBg"), names = ["spring", "summer", "autumn", "winter"];
-  const m = new Date().getMonth() + 1, first = m >= 3 && m <= 5 ? 0 : m >= 6 && m <= 8 ? 1 : m >= 9 && m <= 11 ? 2 : 3;
-  const slides = [0, 1, 2, 3].map(k => {
-    const i = document.createElement("i");
-    i.style.backgroundImage = `url(bg/${names[(first + k) % 4]}.jpg?v=${IMG_V})`;
-    return i;
-  });
-  box.append(...slides);
-  slides[0].classList.add("on");
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  let k = 0;
-  setInterval(() => {
-    if ($("cover").hidden) return;
-    slides[k].classList.remove("on"); k = (k + 1) % 4; slides[k].classList.add("on");
-  }, 7000);
+// 表紙の背景: 時期の写真を1枚だけ出す(春3-5月・夏6-8月・秋9-11月・冬12-2月)
+function seasonOf(month) { return month >= 3 && month <= 5 ? "spring" : month >= 6 && month <= 8 ? "summer" : month >= 9 && month <= 11 ? "autumn" : "winter"; }
+function setCoverPhoto() {
+  const box = $("coverBg"), i = document.createElement("i");
+  i.style.backgroundImage = `url(bg/${seasonOf(new Date().getMonth() + 1)}.jpg?v=${IMG_V})`;
+  i.classList.add("on"); box.classList.add("still"); box.append(i);
 }
 $("switchBtn").onclick = () => fb.signOut(auth);
 $("logoutBtn").onclick = () => fb.signOut(auth);
@@ -2366,7 +2468,7 @@ document.querySelectorAll("[data-add]").forEach(b => b.onclick = () => {
 });
 
 stars(); render(); renderSite(); tick(); setInterval(tick, 1000);
-startCoverShow();
+setCoverPhoto();
 startFirebase();
 </script>
 
