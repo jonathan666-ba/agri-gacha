@@ -610,11 +610,14 @@ function showError(msg) {
   if (el) { el.hidden = false; el.textContent = "エラー: " + msg; }
 }
 window.addEventListener("error", e => showError(e.message));
+// カード画像の版番号。絵を差し替えたら、ここを変える(ブラウザが古い絵を使い続けないように)
+const IMG_V = "20261128";
 window.addEventListener("unhandledrejection", e => showError(String(e.reason && e.reason.message || e.reason)));
 // 宝箱シリーズの解放条件: ふつうのシリーズを2つ以上コンプリートする(画面では明かさない)。
 // 一度解放したら treasureOpen を記録して、交換でカードが減っても閉じない
 const TREASURE_KEYS = ["work", "plant", "insect", "cow", "rebun"];
 const TREASURE_NEED = 2;
+const TREASURE_BOOST = 1.5; // 解放後の宝箱シリーズの出やすさ(同じレア度のほかのカードに対する倍率)
 const SERIES = [
   { id: "work",  name: "農作業", back: "back_work2" },
   { id: "plant", name: "植物", back: "back_plant_v2" },
@@ -701,7 +704,7 @@ const CARDS = [
   { s: "treasure", id: "boxc",     name: "宝箱C",     en: "Treasure Box C", r: "SR", ticket: 1, eff: "宝箱Cの中身との引換券。何がもらえるかはお楽しみ。引くとチケット+1枚" },
   { s: "treasure", id: "boxd",     name: "宝箱D",     en: "Treasure Box D", r: "SR", ticket: 1, eff: "宝箱Dの中身との引換券。何がもらえるかはお楽しみ。引くとチケット+1枚" },
   { s: "treasure", id: "boxe",     name: "宝箱E",     en: "Treasure Box E", r: "SR", ticket: 1, eff: "宝箱Eの中身との引換券。何がもらえるかはお楽しみ。引くとチケット+1枚" },
-  { s: "treasure", id: "hinoki",   name: "ひのきの棒", en: "Cypress stick",  r: "N", eff: "宝箱Fの中身との引換券。何がもらえるかはお楽しみ" },
+  { s: "treasure", id: "hinoki",   name: "ひのきの棒", en: "Cypress stick",  r: "N", eff: "柱を作る時にあまったひのきで作った棒。柔らかく燃えやすい" },
   { s: "treasure", id: "chimera",  name: "キメラのつばさ（偽）", en: "The Wings of the Chimera (Fake)", r: "N", eff: "キメラの翼の偽物。一瞬で移動などできない" },
   { s: "treasure", id: "suteteko", name: "ステテコパンツ", en: "Boxer Shorts", r: "N", eff: "誰かが脱ぎ捨てたパンツ。通気性があって蒸れない" },
   { s: "treasure", id: "greatermimic", name: "人食い箱", en: "Greater Mimic", r: "R", eff: "ミミックが進化したもの。下級の冒険者を一口で喰らう" },
@@ -787,7 +790,11 @@ function rollCard() {
   let x = Math.random(), rar = rates[rates.length - 1][0];
   for (const [r, p] of rates) { if (x < p) { rar = r; break; } x -= p; }
   const cands = pool.filter(c => c.r === rar);
-  return cands[Math.floor(Math.random() * cands.length)];
+  // 宝箱シリーズ(解放後)のカードは、同じレア度のほかのカードより TREASURE_BOOST 倍だけ出やすい
+  const w = c => c.s === "treasure" ? TREASURE_BOOST : 1;
+  let t = Math.random() * cands.reduce((a, c) => a + w(c), 0);
+  for (const c of cands) { t -= w(c); if (t < 0) return c; }
+  return cands[cands.length - 1];
 }
 
 /* ---------- Firebase: 名前＋合言葉のアカウントと、Firestore への保存 ----------
@@ -1016,7 +1023,7 @@ function render() {
     sec.onclick = () => openBook(s.id);
     // ガチャに出ないシリーズでも、1枚でも持っていれば「未解放」とは出さない(特殊スキルなど)
     const open = isOpen(s) || got > 0;
-    sec.innerHTML = `<img src="cards/${s.back}.jpg" alt=""><div class="series-head"><h3>${s.name}シリーズ</h3><span class="cnt">${got}/${list.length}</span>${got === list.length ? '<span class="complete">COMPLETE</span>' : ""}${open ? "" : '<span class="sealed">未解放</span>'}</div><span class="go" aria-hidden="true">›</span>`;
+    sec.innerHTML = `<img src="cards/${s.back}.jpg?v=${IMG_V}" alt=""><div class="series-head"><h3>${s.name}シリーズ</h3><span class="cnt">${got}/${list.length}</span>${got === list.length ? '<span class="complete">COMPLETE</span>' : ""}${open ? "" : '<span class="sealed">未解放</span>'}</div><span class="go" aria-hidden="true">›</span>`;
     return sec;
   }));
 
@@ -1036,11 +1043,11 @@ function render() {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "cell" + (n ? "" : " locked");
-    b.innerHTML = `<img src="cards/${n ? c.id : (c.b || seriesOf[c.s].back)}.jpg" alt="">${n ? "" : '<div class="q">?</div>'}
+    b.innerHTML = `<img src="cards/${n ? c.id : (c.b || seriesOf[c.s].back)}.jpg?v=${IMG_V}" alt="">${n ? "" : '<div class="q">?</div>'}
       <div class="meta"><span class="nm">${n ? c.name : "？？？"}</span><span class="badge ${c.r}">${c.r}</span></div>
       <div class="cnt">${n ? "×" + n : "未入手"}</div>`;
     b.setAttribute("aria-label", n ? `${c.name} ${c.r} ${n}枚` : `未入手の${c.r}カード`);
-    if (n) b.onclick = () => { $("zoomImg").src = `cards/${c.id}.jpg`; $("zoomImg").alt = c.name; $("zoom").hidden = false; };
+    if (n) b.onclick = () => { $("zoomImg").src = `cards/${c.id}.jpg?v=${IMG_V}`; $("zoomImg").alt = c.name; $("zoom").hidden = false; };
     else b.disabled = true;
     return b;
   }
@@ -1079,7 +1086,7 @@ function render() {
 }
 
 function showCard(c, isNew, label) {
-  $("frontImg").src = `cards/${c.id}.jpg`;
+  $("frontImg").src = `cards/${c.id}.jpg?v=${IMG_V}`;
   $("frontImg").alt = c.name;
   $("card3d").dataset.rarity = c.r;
   $("slot").dataset.rarity = c.r;
@@ -1121,7 +1128,7 @@ async function pull(mode) {
   card.querySelectorAll(".stamp, .burst, .ring").forEach(e => e.remove());
   card.classList.remove("afterglow", "promo", "charge", "hard", "charging", "veiled", "unveil");
   delete card.dataset.rarity; delete $("slot").dataset.rarity;
-  $("frontImg").src = `cards/${c.id}.jpg`;
+  $("frontImg").src = `cards/${c.id}.jpg?v=${IMG_V}`;
   $("status").textContent = "DRAWING…";
   $("resultBox").innerHTML = '<h2 class="result-name">……</h2>';
   const say = html => { $("resultBox").innerHTML = `<h2 class="result-name">${html}</h2>`; };
@@ -1256,8 +1263,8 @@ async function revealCard(g, c, say) {
   if (p.promo) {
     // 下のレア度のカードを一度見せてから、回転して本当のカードに変わる
     const decoy = decoyOf(p.promo);
-    new Image().src = `cards/${c.id}.jpg`;
-    front.src = `cards/${decoy.id}.jpg`;
+    new Image().src = `cards/${c.id}.jpg?v=${IMG_V}`;
+    front.src = `cards/${decoy.id}.jpg?v=${IMG_V}`;
     await charge(p.promo, TIER[p.promo].ms);
     calm(); open(p.promo, false); Sfx.play(p.promo);
     if (p.promo === "R") { flash("blue"); stamp(g, "R", "R"); }
@@ -1270,7 +1277,7 @@ async function revealCard(g, c, say) {
     g.querySelectorAll(".stamp").forEach(e => e.remove());
     flash("white"); kick(g, "promo"); Sfx.play("whoosh");
     await wait(560 * t);
-    g.classList.add("veiled"); front.src = `cards/${c.id}.jpg`; g.dataset.rarity = r;
+    g.classList.add("veiled"); front.src = `cards/${c.id}.jpg?v=${IMG_V}`; g.dataset.rarity = r;
     await wait(620 * t);
     g.classList.remove("promo", "charging");
     return flourish(g, r);
@@ -1771,7 +1778,7 @@ function playFx() {
     Sfx.play("fanfare"); Sfx.later(1000, "coin");
   } else if (it.kind === "unlock") {
     const s = seriesOf[it.series], img = el("img");
-    img.src = `cards/${s.back}.jpg`; img.alt = ""; img.style.setProperty("--k", 0);
+    img.src = `cards/${s.back}.jpg?v=${IMG_V}`; img.alt = ""; img.style.setProperty("--k", 0);
     const cards = el("div", "fx-cards"); cards.append(img);
     const big = el("h2", "fx-big"); big.append("解放！", el("small", "", `${s.name}シリーズ`));
     box.append(el("div", "fx-cap", "NEW SERIES"), big, cards, el("p", "fx-note", "ガチャから出るようになりました。図鑑で確かめてみましょう。"));
@@ -1795,7 +1802,7 @@ function playFx() {
   } else {
     const g = groupOf(it.series), s = seriesOf[g.s], cards = el("div", "fx-cards");
     groupCards(it.series).forEach((c, k) => {
-      const img = el("img"); img.src = `cards/${c.id}.jpg`; img.alt = ""; img.style.setProperty("--k", k);
+      const img = el("img"); img.src = `cards/${c.id}.jpg?v=${IMG_V}`; img.alt = ""; img.style.setProperty("--k", k);
       cards.append(img);
     });
     const big = el("h2", "fx-big" + (g.r ? " rr-" + g.r : "")), sub = el("small", "", `${s.name}シリーズ`);
@@ -1982,9 +1989,9 @@ function smallBtn(text, onclick, cls = "reset-btn") {
 }
 function thumb(id) {
   const b = el("button"); b.type = "button";
-  const img = el("img"); img.src = `cards/${id}.jpg`; img.alt = cardName(id);
+  const img = el("img"); img.src = `cards/${id}.jpg?v=${IMG_V}`; img.alt = cardName(id);
   b.append(img);
-  b.onclick = () => { $("zoomImg").src = `cards/${id}.jpg`; $("zoomImg").alt = cardName(id); $("zoom").hidden = false; };
+  b.onclick = () => { $("zoomImg").src = `cards/${id}.jpg?v=${IMG_V}`; $("zoomImg").alt = cardName(id); $("zoom").hidden = false; };
   return b;
 }
 function renderTrade() {
@@ -2021,7 +2028,7 @@ function listingCard(l) {
       const list = el("div", "offers");
       list.append(el("div", "lst-meta", "オファー（交換したいカードを選ぶと成立します）"), ...offers.map(o => {
         const row = el("div", "offer"), img = el("img");
-        img.src = `cards/${o.card}.jpg`; img.alt = "";
+        img.src = `cards/${o.card}.jpg?v=${IMG_V}`; img.alt = "";
         const w = el("span", "ow");
         w.append(el("span", `badge ${byId[o.card].r}`, byId[o.card].r), ` ${cardName(o.card)}（${o.name} さん）${want.includes(o.card) ? " ★ほしいカード" : ""}`);
         row.append(img, w, smallBtn("これにする", () => chooseOffer(l, o), "adm-del"));
@@ -2050,7 +2057,7 @@ function pickGrid(ids, selected, onpick, wanted = []) {
   grid.append(...ids.map(id => {
     const c = byId[id], b = el("button", "cell" + (id === selected ? " sel" : ""));
     b.type = "button";
-    b.innerHTML = `<img src="cards/${id}.jpg" alt=""><div class="meta"><span class="nm"></span><span class="badge ${c.r}">${c.r}</span></div><div class="cnt">×${state.counts[id]}</div>`;
+    b.innerHTML = `<img src="cards/${id}.jpg?v=${IMG_V}" alt=""><div class="meta"><span class="nm"></span><span class="badge ${c.r}">${c.r}</span></div><div class="cnt">×${state.counts[id]}</div>`;
     b.querySelector(".nm").textContent = c.name;
     if (wanted.includes(id)) b.prepend(el("span", "want", "ほしい"));
     b.setAttribute("aria-pressed", id === selected);
