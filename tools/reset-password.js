@@ -5,6 +5,7 @@
 
    ページが名前からログイン用の仮のメールアドレスを作るのと同じ方法でアカウントを探し、合言葉だけを書き換えます。
    カードやチケットなどの記録は、そのまま残ります。 */
+const fs = require("fs");
 const path = require("path");
 
 function die(msg) { console.error("エラー: " + msg); process.exit(1); }
@@ -35,8 +36,18 @@ function nameEmail(key) {
 const opts = { projectId: "agri-gacha" };
 if (!process.env.FIREBASE_AUTH_EMULATOR_HOST) { // 手元の試験用エミュレータのときは、鍵は要らない
   if (!keyPath) die("--key で、秘密鍵のファイル(JSON)を指定してください。");
-  try { opts.credential = admin.credential.cert(require(path.resolve(keyPath))); }
-  catch (e) { die(`秘密鍵のファイルを読めませんでした: ${keyPath}\n  ・ファイルの名前と場所が合っているか確かめてください。コマンドを実行しているフォルダにファイルがない場合は、場所つきの名前（例：C:\\Users\\名前\\Downloads\\ファイル名.json）にしてください。\n  ・「秘密鍵のファイル.json」は例の名前です。ダウンロードした実際のファイルの名前に置き換えてください。`); }
+  const full = path.resolve(keyPath);
+  let text;
+  try { text = fs.readFileSync(full, "utf8"); }
+  catch (e) {
+    if (e.code === "ENOENT") die(`秘密鍵のファイルが見つかりません。\n  探した場所: ${full}\n  ・ファイルが、その場所にあるか確かめてください。Windowsでは、ファイルの名前が「serviceAccount.json.json」のように、後ろに .json が重なっていることがあります。\n  ・別の場所にあるときは、場所つきの名前（例：C:\\Users\\名前\\Downloads\\ファイル名.json）にしてください。\n  ・「秘密鍵のファイル.json」は例の名前です。実際のファイルの名前に置き換えてください。`);
+    die(`秘密鍵のファイルを開けませんでした: ${full}\n  (${e.code || e.message})`);
+  }
+  let key;
+  try { key = JSON.parse(text); }
+  catch (e) { die(`秘密鍵のファイルの中身が、正しい形ではありません: ${full}\n  Firebase からダウンロードした JSON のファイルを、そのまま使ってください。`); }
+  try { opts.credential = admin.credential.cert(key); }
+  catch (e) { die(`このファイルは、Firebase の秘密鍵ではないようです: ${full}\n  「サービス アカウント」→「新しい秘密鍵を生成」でダウンロードしたファイルを使ってください。`); }
 }
 admin.initializeApp(opts);
 
