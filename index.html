@@ -2410,8 +2410,10 @@ const totalBonus = d => d > 0 && d % TOTAL_EVERY === 0 ? 1 : 0;
 function loginBonus(d) { return (d % 3 === 0 ? 1 : 0) + (d % 7 === 0 ? 1 : 0) + (d % 30 === 0 ? 2 : 0); }
 function nextBonus(d) { let k = d + 1; while (!loginBonus(k)) k++; return { day: k, n: loginBonus(k) }; }
 // その日はじめて開いたときに1回だけ数える(アカウントの記録を読み込んでから呼ぶ)
-// 連続ログインが途切れたあとに戻ってきたら、それまでの連続日数の半分(切り上げ)のチケットを「おかえりチケット」として配る
-const welcomeBackTickets = prevStreak => Math.ceil(Math.max(0, prevStreak) / 2);
+// 連続ログインが途切れたあとに戻ってきたら、それまでの連続日数の半分(切り上げ)のチケットを「おかえりチケット」として配る。
+// 連続が WELCOME_BACK_MIN 日に満たなかった人には配らない
+const WELCOME_BACK_MIN = 2;
+const welcomeBackTickets = prevStreak => prevStreak >= WELCOME_BACK_MIN ? Math.ceil(prevStreak / 2) : 0;
 function checkLogin() {
   if (state.lastLogin === today()) return render();
   // 前に来たことがあって、昨日でも今日でもなければ、連続が途切れている
