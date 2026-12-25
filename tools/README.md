@@ -11,6 +11,7 @@
 
 1. [Node.js](https://nodejs.org/ja) をインストールする（18 以上）。
 2. Firebase の「プロジェクトの設定」→「サービス アカウント」→「新しい秘密鍵を生成」で、鍵のファイル（JSON）をダウンロードする。
+   - ダウンロードしたファイルの名前を、`serviceAccount.json` に変えて、リポジトリの一番上のフォルダ（`tools` フォルダの1つ上）に置くと、あとのコマンドがそのまま動きます。
    - **この鍵は、全員のアカウントを操作できる合鍵です。** 自分のパソコンの中だけに置き、チャットやリポジトリには出さないでください。
    - リポジトリの中に置いても、`*-firebase-adminsdk-*.json` と `serviceAccount*.json` は Git に入らないようにしてあります。
 3. このリポジトリを自分のパソコンに置き、`tools` フォルダで `npm install` を実行する。
@@ -20,7 +21,7 @@
 リポジトリの一番上のフォルダで、次を実行します。
 
 ```
-node tools/reset-password.js "名前" "新しい合言葉" --key 鍵のファイル.json
+node tools/reset-password.js "名前" "新しい合言葉" --key "serviceAccount.json"
 ```
 
 - 合言葉は6文字以上です。ひらがなも使えます。

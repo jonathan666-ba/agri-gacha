@@ -13,7 +13,7 @@ const args = process.argv.slice(2);
 let keyPath = null;
 const ki = args.indexOf("--key");
 if (ki >= 0) { keyPath = args[ki + 1]; args.splice(ki, 2); }
-if (args.length !== 2) die('使い方: node tools/reset-password.js "名前" "新しい合言葉" --key 秘密鍵のファイル.json');
+if (args.length !== 2) die('使い方: node tools/reset-password.js "名前" "新しい合言葉" --key 鍵のファイル.json');
 const [name, pass] = args;
 if (!name.trim()) die("名前が空です。");
 if ([...pass].length < 6) die("新しい合言葉は、6文字以上にしてください。");
@@ -36,7 +36,7 @@ const opts = { projectId: "agri-gacha" };
 if (!process.env.FIREBASE_AUTH_EMULATOR_HOST) { // 手元の試験用エミュレータのときは、鍵は要らない
   if (!keyPath) die("--key で、秘密鍵のファイル(JSON)を指定してください。");
   try { opts.credential = admin.credential.cert(require(path.resolve(keyPath))); }
-  catch (e) { die("秘密鍵のファイルを読めませんでした: " + keyPath); }
+  catch (e) { die(`秘密鍵のファイルを読めませんでした: ${keyPath}\n  ・ファイルの名前と場所が合っているか確かめてください。コマンドを実行しているフォルダにファイルがない場合は、場所つきの名前（例：C:\\Users\\名前\\Downloads\\ファイル名.json）にしてください。\n  ・「秘密鍵のファイル.json」は例の名前です。ダウンロードした実際のファイルの名前に置き換えてください。`); }
 }
 admin.initializeApp(opts);
 

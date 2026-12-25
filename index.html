@@ -580,6 +580,9 @@ button.chip:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; 
         <button class="adm-del" id="rpGen" type="button">おまかせ</button>
       </div>
       <div class="adm-row">
+        <input id="rpKey" type="text" placeholder="鍵のファイルの名前（例：serviceAccount.json）" autocomplete="off" aria-label="鍵のファイルの名前">
+      </div>
+      <div class="adm-row">
         <button class="adm-del" id="rpCopy" type="button">コマンドをコピー</button>
         <span class="note" id="rpMsg" aria-live="polite"></span>
       </div>
@@ -2501,6 +2504,7 @@ $("forgotBtn").onclick = () => { $("forgotBox").hidden = !$("forgotBox").hidden;
 $("googleBtn").onclick = googleLogin;
 $("rpGen").onclick = () => { $("rpPass").value = randomPass(); };
 $("rpCopy").onclick = copyResetCommand;
+try { $("rpKey").value = localStorage.getItem("agri-key-file") || "serviceAccount.json"; } catch (e) { $("rpKey").value = "serviceAccount.json"; }
 $("passClose").onclick = closePass;
 $("passGo").onclick = changePass;
 ["passCur", "passNew", "passNew2"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) changePass(); }));
@@ -2585,8 +2589,8 @@ async function googleLogin() {
 }
 // 管理者画面: 合言葉の再設定のコマンドを作る(実行はパソコンのスクリプトで行う)
 function resetCommand() {
-  const name = $("rpName").value.trim().replace(/"/g, ""), pass = $("rpPass").value.replace(/"/g, "");
-  return name && pass ? `node tools/reset-password.js "${name}" "${pass}" --key 秘密鍵のファイル.json` : "";
+  const name = $("rpName").value.trim().replace(/"/g, ""), pass = $("rpPass").value.replace(/"/g, ""), key = $("rpKey").value.trim().replace(/"/g, "");
+  return name && pass && key ? `node tools/reset-password.js "${name}" "${pass}" --key "${key}"` : "";
 }
 function randomPass() {
   const kana = "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわ", a = new Uint32Array(8);
@@ -2595,7 +2599,8 @@ function randomPass() {
 }
 async function copyResetCommand() {
   const cmd = resetCommand(), msg = t => { $("rpMsg").textContent = t; };
-  if (!cmd) return msg("名前と新しい合言葉を入れてください。");
+  if (!cmd) return msg("名前・新しい合言葉・鍵のファイルの名前を、すべて入れてください。");
+  try { localStorage.setItem("agri-key-file", $("rpKey").value.trim()); } catch (e) {}
   if ([...$("rpPass").value].length < 6) return msg("合言葉は、6文字以上にしてください。");
   try { await navigator.clipboard.writeText(cmd); msg("コピーしました。パソコンのターミナルに貼り付けて実行してください。"); }
   catch (e) { $("rpName").select(); msg("コピーできませんでした。次のコマンドを、手で書き写してください：" + cmd); }
