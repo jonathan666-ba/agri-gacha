@@ -1,0 +1,5 @@
+node_modules/
+# Firebase の秘密鍵(合鍵)は、絶対に公開しない
+*-firebase-adminsdk-*.json
+serviceAccount*.json
+*.log

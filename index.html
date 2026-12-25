@@ -536,7 +536,7 @@ button.chip:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; 
     <span class="note" id="whoNote"></span>
     <button class="reset-btn" id="endingBtn" type="button" hidden>卒業証書</button>
     <button class="reset-btn" id="spellOpen" type="button" hidden>復活の呪文</button>
-    <button class="reset-btn" id="passBtn" type="button" hidden>合言葉を変える</button>
+    <button class="reset-btn" id="passBtn" type="button" hidden>合言葉の設定</button>
     <button class="reset-btn" id="logoutBtn" type="button" hidden>ログアウト</button>
     <button class="reset-btn" id="adminBtn" type="button" hidden>管理者メニュー</button>
   </div>
@@ -571,6 +571,19 @@ button.chip:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; 
       <button class="pull" id="admSave" type="button">保存する</button>
       <span class="note" id="admMsg" aria-live="polite"></span>
     </div>
+    <section class="adm">
+      <h3>合言葉の再設定</h3>
+      <p class="note">合言葉を忘れた人の合言葉を、新しく決め直します。パソコンで、リポジトリの tools/README.md の準備をしたあと、ここで作ったコマンドを貼り付けて実行します。（Googleとひもづけ済みの人は、本人がログイン画面から自分で再設定できます）</p>
+      <div class="adm-row">
+        <input id="rpName" type="text" placeholder="名前" autocomplete="off" aria-label="名前">
+        <input id="rpPass" type="text" placeholder="新しい合言葉（6文字以上）" autocomplete="off" aria-label="新しい合言葉">
+        <button class="adm-del" id="rpGen" type="button">おまかせ</button>
+      </div>
+      <div class="adm-row">
+        <button class="adm-del" id="rpCopy" type="button">コマンドをコピー</button>
+        <span class="note" id="rpMsg" aria-live="polite"></span>
+      </div>
+    </section>
   </div>
 </div>
 
@@ -580,13 +593,20 @@ button.chip:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; 
       <button class="back-btn" id="passClose" type="button">← もどる</button>
       <h2 id="passTitle">合言葉を変える</h2>
     </div>
-    <p class="note">今の合言葉を入れて、新しい合言葉に変えます。変えたあとは、新しい合言葉で入ります。</p>
+    <p class="note" id="passIntro"></p>
     <div class="login" style="justify-items:start">
-      <label>今の合言葉<input id="passCur" type="password" autocomplete="current-password"></label>
+      <label id="passCurLabel">今の合言葉<input id="passCur" type="password" autocomplete="current-password"></label>
       <label>新しい合言葉<input id="passNew" type="password" autocomplete="new-password" placeholder="6文字以上"></label>
       <label>新しい合言葉（もう一度）<input id="passNew2" type="password" autocomplete="new-password"></label>
       <button class="pull" id="passGo" type="button">変える</button>
       <p class="login-msg" id="passMsg" aria-live="polite"></p>
+    </div>
+    <div class="login" id="gLinkBox" style="justify-items:start; margin-top:18px; padding-top:16px; border-top:1px solid var(--line)">
+      <h3 style="margin:0; font-family:var(--display); font-weight:400; font-size:17px">Googleとひもづける</h3>
+      <p class="login-msg" id="gLinkNote"></p>
+      <button class="pull alt" id="gLinkBtn" type="button">Googleとひもづける</button>
+      <button class="reset-btn" id="gUnlinkBtn" type="button" hidden>ひもづけを解除</button>
+      <p class="login-msg" id="gLinkMsg" aria-live="polite"></p>
     </div>
   </div>
 </div>
@@ -660,6 +680,12 @@ button.chip:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; 
       <label>合言葉<input id="passInput" type="password" autocomplete="current-password" enterkeyhint="go" placeholder="6文字以上"></label>
       <button class="pull" id="loginBtn" type="button">はじめる</button>
       <button class="pull alt" id="signupBtn" type="button" hidden>この名前で新しくはじめる</button>
+      <button class="reset-btn" id="forgotBtn" type="button">合言葉を忘れた方は</button>
+      <div class="login" id="forgotBox" hidden>
+        <p class="login-msg">あらかじめ、自分のGoogleアカウントとひもづけておいた方は、Googleでログインして、新しい合言葉を決められます。（LINEなどのアプリ内ブラウザでは使えません。SafariやChromeで開いてください）</p>
+        <button class="pull alt" id="googleBtn" type="button">Googleでログイン</button>
+        <p class="login-msg" id="forgotMsg" aria-live="polite"></p>
+      </div>
       <p class="login-msg" id="loginMsg" aria-live="polite">はじめての人は、好きな名前と合言葉を決めてください。別の端末でも、同じ名前と合言葉で続きから遊べます。</p>
     </div>
     <div class="login" id="welcome" hidden>
@@ -925,7 +951,16 @@ async function startFirebase() {
 }
 
 // ログインできたら、その人の記録を読み込む。別の端末で変わったら、こちらにも反映する
+let recovering = false; // 「合言葉を忘れた方は」からGoogleでログインしている最中
 async function enter(user) {
+  // Googleだけで入ってきた(どのアカウントにもひもづいていない)ときは、できてしまった仮のアカウントを消して、案内を出す
+  if (!user.providerData.some(p => p.providerId === "password")) {
+    recovering = false;
+    try { await fb.deleteUser(user); } catch (e) { try { await fb.signOut(auth); } catch (e2) {} }
+    $("forgotBox").hidden = false;
+    forgotMsg("このGoogleアカウントは、どのアカウントにもひもづいていません。ひもづけは、ログインしているときに「合言葉を変える」の画面でできます。", "err");
+    return;
+  }
   try {
     playerRef = fb.doc(db, "players", user.uid);
     let snap = await fb.getDoc(playerRef);
@@ -961,6 +996,7 @@ async function enter(user) {
     if (!q.empty && me && !state.spellUsed) { state.spellUsed = true; save(); render(); }
   }, () => {});
   if (pendingName) { pendingName = null; closeCover(); }
+  else if (recovering) { recovering = false; closeCover(); openPass(true); }
   else { $("welcomeName").textContent = me.name; showCover("welcome"); }
   loginReady = true;
   // はじめて来た人(新しく登録した人・引っ越してきた人)に、アカウントごとに1回だけチケットを配る
@@ -1005,7 +1041,9 @@ async function save() {
 
 /* ---------- 表紙とログイン ---------- */
 let pendingName = null; // ログインやアカウント作りの途中の名前
+let coverTimer = null; // 表紙を閉じる途中のタイマー(閉じきる前に出し直したときに、あとから隠さないように止める)
 function showCover(which) {
+  clearTimeout(coverTimer);
   $("cover").hidden = false; $("cover").classList.remove("leave");
   $("coverWait").hidden = true;
   $("loginForm").hidden = which !== "form";
@@ -1013,7 +1051,8 @@ function showCover(which) {
 }
 function closeCover() {
   $("cover").classList.add("leave");
-  setTimeout(() => { $("cover").hidden = true; }, 500);
+  clearTimeout(coverTimer);
+  coverTimer = setTimeout(() => { $("cover").hidden = true; }, 500);
 }
 function showForm() {
   $("signupBtn").hidden = true; $("loginBtn").disabled = false;
@@ -2455,36 +2494,111 @@ $("codeBtn").onclick = redeem;
 $("spellBtn").onclick = castSpell;
 $("listBtn").onclick = openListing;
 $("endingBtn").onclick = playEnding;
-$("passBtn").onclick = () => { $("passDlg").hidden = false; $("passDlg").scrollTop = 0; $("passCur").focus(); };
+$("passBtn").onclick = () => openPass(false);
+$("gLinkBtn").onclick = linkGoogle;
+$("gUnlinkBtn").onclick = unlinkGoogle;
+$("forgotBtn").onclick = () => { $("forgotBox").hidden = !$("forgotBox").hidden; };
+$("googleBtn").onclick = googleLogin;
+$("rpGen").onclick = () => { $("rpPass").value = randomPass(); };
+$("rpCopy").onclick = copyResetCommand;
 $("passClose").onclick = closePass;
 $("passGo").onclick = changePass;
 ["passCur", "passNew", "passNew2"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) changePass(); }));
 $("endAgain").onclick = playEnding;
 $("endClose").onclick = closeEnding;
 $("spellOpen").onclick = () => { spellMsg("空白やカタカナが混ざっていても大丈夫です。"); $("spellDlg").hidden = false; $("spellDlg").scrollTop = 0; $("spellInput").focus(); };
-// 合言葉を変える: 今の合言葉でもう一度確かめてから、新しい合言葉にする(ログインしている本人だけができる)
-function closePass() { $("passDlg").hidden = true; ["passCur", "passNew", "passNew2"].forEach(id => { $(id).value = ""; }); $("passMsg").textContent = ""; }
+// 合言葉を変える: 今の合言葉でもう一度確かめてから、新しい合言葉にする(ログインしている本人だけができる)。
+// reset のときは、Googleで本人だと確かめられたあとなので、今の合言葉は聞かない
+let passReset = false;
+const GOOGLE_MSG = {
+  "auth/popup-blocked": "ポップアップがブロックされました。許可してから、もう一度押してください。",
+  "auth/unauthorized-domain": "このページのアドレスが、Firebase に登録されていません。管理者に伝えてください。",
+  "auth/operation-not-allowed": "Googleでのログインが、まだ有効になっていません。管理者に伝えてください。",
+  "auth/credential-already-in-use": "このGoogleアカウントは、すでにほかのアカウントにひもづいています。",
+  "auth/popup-closed-by-user": "", "auth/cancelled-popup-request": "",
+};
+const googleMsg = e => e.code in GOOGLE_MSG ? GOOGLE_MSG[e.code] : AUTH_MSG[e.code] || "Googleでうまくいきませんでした。もう一度試してください。";
+function openPass(reset) {
+  passReset = !!reset;
+  $("passTitle").textContent = reset ? "新しい合言葉を決める" : "合言葉を変える";
+  $("passIntro").textContent = reset ? "Googleで本人だと確かめられました。新しい合言葉を決めてください。あとで決める場合は「もどる」を押してください。（そのあいだも、Googleでログインすれば入れます）" : "今の合言葉を入れて、新しい合言葉に変えます。変えたあとは、新しい合言葉で入ります。";
+  $("passCurLabel").hidden = reset; $("gLinkBox").hidden = reset;
+  $("passMsg").textContent = ""; $("gLinkMsg").textContent = ""; renderGLink();
+  $("passDlg").hidden = false; $("passDlg").scrollTop = 0; (reset ? $("passNew") : $("passCur")).focus();
+}
+function closePass() { $("passDlg").hidden = true; passReset = false; ["passCur", "passNew", "passNew2"].forEach(id => { $(id).value = ""; }); $("passMsg").textContent = ""; }
 async function changePass() {
   const msg = (t, k = "") => { $("passMsg").textContent = t; $("passMsg").className = "login-msg " + k; };
   const u = auth && auth.currentUser;
   if (!u) return;
   const cur = $("passCur").value, n1 = $("passNew").value, n2 = $("passNew2").value;
-  if (!cur) return msg("今の合言葉を入れてください。", "err");
+  if (!passReset && !cur) return msg("今の合言葉を入れてください。", "err");
   if (n1.length < 6) return msg("新しい合言葉は、6文字以上にしてください。", "err");
   if (n1 !== n2) return msg("新しい合言葉が、2回で一致しません。", "err");
-  if (n1 === cur) return msg("今の合言葉と同じです。ちがう合言葉にしてください。", "err");
+  if (!passReset && n1 === cur) return msg("今の合言葉と同じです。ちがう合言葉にしてください。", "err");
   $("passGo").disabled = true; msg("変えています…");
   try {
-    await fb.reauthenticateWithCredential(u, fb.EmailAuthProvider.credential(u.email, cur));
+    if (!passReset) await fb.reauthenticateWithCredential(u, fb.EmailAuthProvider.credential(u.email, cur));
     await fb.updatePassword(u, n1);
     ["passCur", "passNew", "passNew2"].forEach(id => { $(id).value = ""; });
-    msg("変えました。次からは、新しい合言葉で入ります。忘れないようにしてください。", "ok");
+    msg((passReset ? "決めました。" : "変えました。") + "次からは、新しい合言葉で入ります。忘れないようにしてください。", "ok");
   } catch (e) {
     const wrong = e.code === "auth/invalid-credential" || e.code === "auth/wrong-password";
-    msg(wrong ? "今の合言葉が違います。" : AUTH_MSG[e.code] || "変えられませんでした。もう一度試してください。", "err");
+    msg(wrong ? "今の合言葉が違います。" : e.code === "auth/requires-recent-login" ? "もう一度、Googleでログインし直してください。" : AUTH_MSG[e.code] || "変えられませんでした。もう一度試してください。", "err");
     if (!wrong) showError(e && (e.code || e.message) || e);
   }
   $("passGo").disabled = false;
+}
+// Googleとのひもづけ(合言葉を忘れたときの保険)
+function renderGLink() {
+  const u = auth && auth.currentUser, g = u && u.providerData.find(p => p.providerId === "google.com");
+  $("gLinkNote").textContent = g
+    ? `ひもづけ済みです（${g.email || "Googleアカウント"}）。合言葉を忘れたら、ログイン画面の「合言葉を忘れた方は」から、Googleでログインして新しい合言葉を決められます。`
+    : "自分のGoogleアカウントと、あらかじめひもづけておくと、合言葉を忘れたときに、Googleでログインして新しい合言葉を決められます。ひもづけたGoogleアカウントは、ほかの人には見えません。";
+  $("gLinkBtn").hidden = !!g; $("gUnlinkBtn").hidden = !g;
+}
+async function linkGoogle() {
+  const u = auth && auth.currentUser;
+  if (!u) return;
+  const msg = (t, k = "") => { $("gLinkMsg").textContent = t; $("gLinkMsg").className = "login-msg " + k; };
+  $("gLinkBtn").disabled = true; msg("Googleの画面を開いています…");
+  try { await fb.linkWithPopup(u, new fb.GoogleAuthProvider()); msg("ひもづけました。", "ok"); }
+  catch (e) { const t = googleMsg(e); msg(t, t ? "err" : ""); if (t && !(e.code in GOOGLE_MSG)) showError(e && (e.code || e.message) || e); }
+  renderGLink(); $("gLinkBtn").disabled = false;
+}
+async function unlinkGoogle() {
+  const u = auth && auth.currentUser;
+  if (!u) return;
+  try { await fb.unlink(u, "google.com"); $("gLinkMsg").textContent = "ひもづけを解除しました。"; $("gLinkMsg").className = "login-msg ok"; }
+  catch (e) { $("gLinkMsg").textContent = "解除できませんでした。もう一度試してください。"; $("gLinkMsg").className = "login-msg err"; showError(e && (e.code || e.message) || e); }
+  renderGLink();
+}
+// ログイン画面: 合言葉を忘れた方は、ひもづけ済みのGoogleでログインする
+function forgotMsg(text, kind = "") { $("forgotMsg").textContent = text; $("forgotMsg").className = "login-msg " + kind; }
+async function googleLogin() {
+  if (!auth) return;
+  $("googleBtn").disabled = true; forgotMsg("Googleの画面を開いています…");
+  recovering = true;
+  try { await fb.signInWithPopup(auth, new fb.GoogleAuthProvider()); forgotMsg(""); }
+  catch (e) { recovering = false; const t = googleMsg(e); forgotMsg(t, t ? "err" : ""); if (t && !(e.code in GOOGLE_MSG)) showError(e && (e.code || e.message) || e); }
+  $("googleBtn").disabled = false;
+}
+// 管理者画面: 合言葉の再設定のコマンドを作る(実行はパソコンのスクリプトで行う)
+function resetCommand() {
+  const name = $("rpName").value.trim().replace(/"/g, ""), pass = $("rpPass").value.replace(/"/g, "");
+  return name && pass ? `node tools/reset-password.js "${name}" "${pass}" --key 秘密鍵のファイル.json` : "";
+}
+function randomPass() {
+  const kana = "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわ", a = new Uint32Array(8);
+  crypto.getRandomValues(a);
+  return [...a].map(v => kana[v % kana.length]).join("");
+}
+async function copyResetCommand() {
+  const cmd = resetCommand(), msg = t => { $("rpMsg").textContent = t; };
+  if (!cmd) return msg("名前と新しい合言葉を入れてください。");
+  if ([...$("rpPass").value].length < 6) return msg("合言葉は、6文字以上にしてください。");
+  try { await navigator.clipboard.writeText(cmd); msg("コピーしました。パソコンのターミナルに貼り付けて実行してください。"); }
+  catch (e) { $("rpName").select(); msg("コピーできませんでした。次のコマンドを、手で書き写してください：" + cmd); }
 }
 function closeSpellDlg() { $("spellDlg").hidden = true; $("spellOpen").focus(); }
 $("spellDlgClose").onclick = closeSpellDlg;

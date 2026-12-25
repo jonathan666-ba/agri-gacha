@@ -1,0 +1,6 @@
+{
+  "name": "agri-gacha-tools",
+  "private": true,
+  "description": "あぐり大学ガチャの管理者用の道具(合言葉の再設定)",
+  "dependencies": { "firebase-admin": "^13.0.0" }
+}
