@@ -200,6 +200,7 @@ h1 { display: flex; align-items: center; gap: 14px; }
 .login input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .login-msg { margin: 0; font-size: 13px; color: var(--muted); max-width: 24em; }
 .login-msg.err { color: var(--accent); }
+.login-msg.ok { color: var(--ink); }
 .login-hello { margin: 0; font-size: 16px; }
 .login-hello b { font-family: var(--display); font-weight: 400; font-size: 20px; }
 .who { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
@@ -535,6 +536,7 @@ button.chip:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; 
     <span class="note" id="whoNote"></span>
     <button class="reset-btn" id="endingBtn" type="button" hidden>卒業証書</button>
     <button class="reset-btn" id="spellOpen" type="button" hidden>復活の呪文</button>
+    <button class="reset-btn" id="passBtn" type="button" hidden>合言葉を変える</button>
     <button class="reset-btn" id="logoutBtn" type="button" hidden>ログアウト</button>
     <button class="reset-btn" id="adminBtn" type="button" hidden>管理者メニュー</button>
   </div>
@@ -568,6 +570,23 @@ button.chip:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; 
     <div class="adm-save">
       <button class="pull" id="admSave" type="button">保存する</button>
       <span class="note" id="admMsg" aria-live="polite"></span>
+    </div>
+  </div>
+</div>
+
+<div class="book" id="passDlg" hidden role="dialog" aria-modal="true" aria-labelledby="passTitle">
+  <div class="book-inner">
+    <div class="book-head">
+      <button class="back-btn" id="passClose" type="button">← もどる</button>
+      <h2 id="passTitle">合言葉を変える</h2>
+    </div>
+    <p class="note">今の合言葉を入れて、新しい合言葉に変えます。変えたあとは、新しい合言葉で入ります。</p>
+    <div class="login" style="justify-items:start">
+      <label>今の合言葉<input id="passCur" type="password" autocomplete="current-password"></label>
+      <label>新しい合言葉<input id="passNew" type="password" autocomplete="new-password" placeholder="6文字以上"></label>
+      <label>新しい合言葉（もう一度）<input id="passNew2" type="password" autocomplete="new-password"></label>
+      <button class="pull" id="passGo" type="button">変える</button>
+      <p class="login-msg" id="passMsg" aria-live="polite"></p>
     </div>
   </div>
 </div>
@@ -935,7 +954,7 @@ async function enter(user) {
     return;
   }
   $("whoNote").textContent = `${me.name} さんで遊んでいます`;
-  $("logoutBtn").hidden = false;
+  $("logoutBtn").hidden = false; $("passBtn").hidden = false;
   $("saveNote").textContent = "記録はあなたのアカウント（名前と合言葉）に保存されています。";
   watchTrade();
   if (!state.spellUsed) fb.getDocs(fb.query(fb.collection(db, "spells"), fb.where("uid", "==", me.uid), fb.limit(1))).then(q => {
@@ -968,7 +987,7 @@ function leave() {
   stopTrade(); playerRef = null; me = null; loginReady = false;
   fxQueue.length = 0; closeFx(); closeEnding();
   state = freshState();
-  $("adminBtn").hidden = true; $("logoutBtn").hidden = true; $("whoNote").textContent = "";
+  $("adminBtn").hidden = true; $("logoutBtn").hidden = true; $("passBtn").hidden = true; closePass(); $("whoNote").textContent = "";
   render();
   showForm();
 }
@@ -2426,6 +2445,7 @@ addEventListener("keydown", e => {
   if (!$("fx").hidden) closeFx();
   else if (!$("zoom").hidden) $("zoom").hidden = true;
   else if (!$("tradeDlg").hidden) closeTrade();
+  else if (!$("passDlg").hidden) closePass();
   else if (!$("spellDlg").hidden) closeSpellDlg();
   else if (!$("admin").hidden) closeAdmin();
   else if (openSeries) closeBook();
@@ -2435,9 +2455,37 @@ $("codeBtn").onclick = redeem;
 $("spellBtn").onclick = castSpell;
 $("listBtn").onclick = openListing;
 $("endingBtn").onclick = playEnding;
+$("passBtn").onclick = () => { $("passDlg").hidden = false; $("passDlg").scrollTop = 0; $("passCur").focus(); };
+$("passClose").onclick = closePass;
+$("passGo").onclick = changePass;
+["passCur", "passNew", "passNew2"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) changePass(); }));
 $("endAgain").onclick = playEnding;
 $("endClose").onclick = closeEnding;
 $("spellOpen").onclick = () => { spellMsg("空白やカタカナが混ざっていても大丈夫です。"); $("spellDlg").hidden = false; $("spellDlg").scrollTop = 0; $("spellInput").focus(); };
+// 合言葉を変える: 今の合言葉でもう一度確かめてから、新しい合言葉にする(ログインしている本人だけができる)
+function closePass() { $("passDlg").hidden = true; ["passCur", "passNew", "passNew2"].forEach(id => { $(id).value = ""; }); $("passMsg").textContent = ""; }
+async function changePass() {
+  const msg = (t, k = "") => { $("passMsg").textContent = t; $("passMsg").className = "login-msg " + k; };
+  const u = auth && auth.currentUser;
+  if (!u) return;
+  const cur = $("passCur").value, n1 = $("passNew").value, n2 = $("passNew2").value;
+  if (!cur) return msg("今の合言葉を入れてください。", "err");
+  if (n1.length < 6) return msg("新しい合言葉は、6文字以上にしてください。", "err");
+  if (n1 !== n2) return msg("新しい合言葉が、2回で一致しません。", "err");
+  if (n1 === cur) return msg("今の合言葉と同じです。ちがう合言葉にしてください。", "err");
+  $("passGo").disabled = true; msg("変えています…");
+  try {
+    await fb.reauthenticateWithCredential(u, fb.EmailAuthProvider.credential(u.email, cur));
+    await fb.updatePassword(u, n1);
+    ["passCur", "passNew", "passNew2"].forEach(id => { $(id).value = ""; });
+    msg("変えました。次からは、新しい合言葉で入ります。忘れないようにしてください。", "ok");
+  } catch (e) {
+    const wrong = e.code === "auth/invalid-credential" || e.code === "auth/wrong-password";
+    msg(wrong ? "今の合言葉が違います。" : AUTH_MSG[e.code] || "変えられませんでした。もう一度試してください。", "err");
+    if (!wrong) showError(e && (e.code || e.message) || e);
+  }
+  $("passGo").disabled = false;
+}
 function closeSpellDlg() { $("spellDlg").hidden = true; $("spellOpen").focus(); }
 $("spellDlgClose").onclick = closeSpellDlg;
 $("tradeClose").onclick = closeTrade;
