@@ -1908,6 +1908,12 @@ function playFx() {
       el("p", "fx-note", "「チケットで引く」で、好きなときにカードを引けます。"));
     flash("gold"); rain(["#ffd36b", "#fff3c4", "#ff9cc2", "#9fd0ff", "#ffffff"]);
     Sfx.play("fanfare"); Sfx.later(1000, "coin");
+  } else if (it.kind === "back") {
+    const big = el("h2", "fx-big"); big.append("おかえりなさい！", el("small", "", `連続ログイン ${it.prev}日 の記録が、とぎれていました`));
+    box.append(el("div", "fx-cap", "WELCOME BACK"), big, el("div", "fx-gift", `おかえりチケット +${it.n}枚`),
+      el("p", "fx-note", `それまでの連続日数の半分（${it.prev}日 → ${it.n}枚）を、プレゼントします。また今日から、いっしょに。`));
+    flash("gold"); rain(["#ffd36b", "#fff3c4", "#ff9cc2", "#9fd0ff", "#ffffff"]);
+    Sfx.play("jingle"); Sfx.later(500, "coin");
   } else if (it.kind === "unlock") {
     const s = seriesOf[it.series], img = el("img");
     img.src = `cards/${s.back}.jpg?v=${IMG_V}`; img.alt = ""; img.style.setProperty("--k", 0);
@@ -2404,16 +2410,22 @@ const totalBonus = d => d > 0 && d % TOTAL_EVERY === 0 ? 1 : 0;
 function loginBonus(d) { return (d % 3 === 0 ? 1 : 0) + (d % 7 === 0 ? 1 : 0) + (d % 30 === 0 ? 2 : 0); }
 function nextBonus(d) { let k = d + 1; while (!loginBonus(k)) k++; return { day: k, n: loginBonus(k) }; }
 // その日はじめて開いたときに1回だけ数える(アカウントの記録を読み込んでから呼ぶ)
+// 連続ログインが途切れたあとに戻ってきたら、それまでの連続日数の半分(切り上げ)のチケットを「おかえりチケット」として配る
+const welcomeBackTickets = prevStreak => Math.ceil(Math.max(0, prevStreak) / 2);
 function checkLogin() {
   if (state.lastLogin === today()) return render();
+  // 前に来たことがあって、昨日でも今日でもなければ、連続が途切れている
+  const prev = state.lastLogin && state.lastLogin !== yesterday() ? state.loginStreak || 0 : 0;
+  const back = welcomeBackTickets(prev);
   // 累計を数え始める前からの人は、今の連続ログイン日数から数える
   if (state.loginDays == null) state.loginDays = state.lastLogin === yesterday() ? state.loginStreak || 0 : 0;
   state.loginStreak = state.lastLogin === yesterday() ? (state.loginStreak || 0) + 1 : 1;
   state.loginDays += 1;
   state.lastLogin = today();
   const n = loginBonus(state.loginStreak), nt = totalBonus(state.loginDays);
-  if (n + nt) state.tickets = (state.tickets || 0) + n + nt;
+  if (n + nt + back) state.tickets = (state.tickets || 0) + n + nt + back;
   save(); render();
+  if (back) celebrate({ kind: "back", prev, n: back });
   celebrate({ kind: "login", streak: state.loginStreak, n: n + nt, days: state.loginDays, nt });
 }
 function toast(msg) {
